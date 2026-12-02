@@ -38,6 +38,11 @@ type SubscribeOptions struct {
 	MaxDeliver    int
 	AckWait       time.Duration
 	DeliverPolicy nats.DeliverPolicy
+	// FromStart has a consumer this service has never had read its stream from the start
+	// (DeliverAll). DeliverPolicy can't ask for that: DeliverAllPolicy is nats' zero value,
+	// which reads as unset and becomes DeliverNew. A consumer that exists carries on from
+	// where it was either way.
+	FromStart bool
 }
 
 func Connect(conn string) (n *Nat, err error) {
@@ -160,7 +165,9 @@ func (n *Nat) Subscribe(options SubscribeOptions) error {
 	if options.AckWait == 0 {
 		options.AckWait = 30 * time.Second
 	}
-	if options.DeliverPolicy == 0 {
+	if options.FromStart {
+		options.DeliverPolicy = nats.DeliverAllPolicy
+	} else if options.DeliverPolicy == 0 {
 		options.DeliverPolicy = nats.DeliverNewPolicy // Changed: default to DeliverNew
 	}
 
